@@ -31,14 +31,16 @@ export async function initSettings() {
             if (targetId === 'email-settings') console.log("📧 Email Reporting tab active");
             if (targetId === 'dashboard-settings') renderDashboardSettings();
             if (targetId === 'theme-settings') renderThemeSettings();
+            if (targetId === 'password-requests') loadPasswordRequests();
             if (targetId === 'system-status') refreshSystemLogs();
+            if (targetId === 'data-cleanup') initDataCleanupSection();
         });
     });
 
     // Permission Check
     const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
     if (currentUser.role !== 'admin') {
-        const restricted = ['user-management', 'general-settings', 'whatsapp-settings', 'dashboard-settings'];
+        const restricted = ['user-management', 'general-settings', 'whatsapp-settings', 'dashboard-settings', 'data-cleanup'];
         restricted.forEach(id => {
             const container = document.getElementById(id);
             if (container) {
@@ -310,6 +312,8 @@ window.saveUserManagement = async function () {
         // Refresh Table
         renderUserList();
 
+        await logActivity('Admin: Update User', `Updated profile/permissions for @${editingUserUsername}`, 'Settings');
+
     } catch (error) {
         console.error("Error updating user:", error);
         showToast("Failed to update user.", 'error');
@@ -337,11 +341,13 @@ window.deleteUser = async function () {
 
         showToast('User deleted.', 'success');
 
+        const deletedUsername = editingUserUsername;
         const modalEl = document.getElementById('userManagementModal');
         const modalInstance = bootstrap.Modal.getInstance(modalEl);
         if (modalInstance) modalInstance.hide();
 
         await loadUserList();
+        await logActivity('Admin: Delete User', `Permanently deleted user account: @${deletedUsername}`, 'Settings');
     } catch (error) {
         console.error("Delete Error:", error);
         showToast('Delete failed: ' + error.message, 'error');
@@ -828,3 +834,371 @@ function applyThemeVariables(theme) {
         root.style.setProperty('--dynamic-primary-hover', theme.primaryHover || theme.primaryColor);
     }
 }
+
+// --- Password Recovery Management ---
+window.loadPasswordRequests = async function () {
+    const container = document.getElementById('passwordRequestsContainer');
+    if (!container) return;
+
+    container.innerHTML = '<tr><td colspan="3" class="text-center py-4"><i class="fas fa-sync fa-spin me-2"></i>Listening for requests...</td></tr>';
+
+    try {
+        const { collection, getDocs, query, where, orderBy } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+        const { db } = await import('./firebaseConfig.js');
+
+        const q = query(collection(db, "password_requests"), where('status', '==', 'pending'), orderBy('timestamp', 'desc'));
+        const snapshot = await getDocs(q);
+
+        if (snapshot.empty) {
+            container.innerHTML = `
+                <tr>
+                    <td colspan="3" class="text-center py-5 text-muted">
+                        <i class="fas fa-key fa-3x mb-3 d-block opacity-10"></i>
+                        No pending password requests.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        container.innerHTML = snapshot.docs.map(docSnap => {
+            const data = docSnap.data();
+            return `
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-bold text-dark">@${data.username}</div>
+                    </td>
+                    <td>
+                        <div class="small text-muted">${new Date(data.timestamp).toLocaleString()}</div>
+                    </td>
+                    <td class="text-end pe-4">
+                        <button class="btn btn-sm btn-success" onclick="approvePasswordRequest('${docSnap.id}', '${data.username}')">
+                            <i class="fas fa-check me-1"></i>Approve & New Pass
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+    } catch (error) {
+        console.error("Error loading password requests:", error);
+        container.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-danger">Error: ${error.message}</td></tr>`;
+    }
+};
+
+window.approvePasswordRequest = async function (requestId, username) {
+    document.getElementById('approvalReqIdHidden').value = requestId;
+    document.getElementById('approvalUserHidden').value = username;
+    document.getElementById('approvalTargetUser').textContent = `@${username}`;
+    document.getElementById('approvalNewPassInput').value = Math.random().toString(36).slice(-8);
+
+    const modalEl = document.getElementById('passApprovalModal');
+    if (modalEl) {
+        const modal = new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+};
+
+window.generateApprovalPass = function () {
+    document.getElementById('approvalNewPassInput').value = Math.random().toString(36).slice(-8);
+};
+
+window.confirmPasswordApproval = async function () {
+    const requestId = document.getElementById('approvalReqIdHidden').value;
+    const username = document.getElementById('approvalUserHidden').value;
+    const newPass = document.getElementById('approvalNewPassInput').value.trim();
+
+    if (!newPass) return showToast("Please set a password", "warning");
+
+    try {
+        const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+        const { db } = await import('./firebaseConfig.js');
+
+        // 1. Update User Record
+        const userRef = doc(db, "users", username);
+        await updateDoc(userRef, { password: newPass });
+
+        // 2. Approve Request & Provide Password for Reveal
+        const reqRef = doc(db, "password_requests", requestId);
+        await updateDoc(reqRef, {
+            status: 'approved',
+            newPassword: newPass
+        });
+
+        showToast(`Request approved for ${username}`, "success");
+
+        // Close Modal
+        const modalEl = document.getElementById('passApprovalModal');
+        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+        if (modalInstance) modalInstance.hide();
+
+        loadPasswordRequests();
+    } catch (error) {
+        console.error("Approval failed:", error);
+        showToast("Failed to approve request", "error");
+    }
+};
+
+// =====================================================
+// ===== TRIMS BOOKING DATA CLEANUP FUNCTIONS ==========
+// =====================================================
+
+// Store matched IDs from preview for safe deletion
+let _cleanupMatchedIds = [];
+
+/**
+ * Called when Data Cleanup tab is activated - resets UI state
+ */
+function initDataCleanupSection() {
+    _cleanupMatchedIds = [];
+    const executeBtn = document.getElementById('executeCleanupBtn');
+    if (executeBtn) executeBtn.disabled = true;
+    const previewBox = document.getElementById('cleanupPreviewBox');
+    if (previewBox) {
+        previewBox.innerHTML = `
+            <i class="fas fa-search fa-2x mb-3" style="color: #cbd5e1;"></i>
+            <p class="text-muted mb-0">Click <strong>Preview Matching Records</strong> to see how many entries will be deleted.</p>
+        `;
+    }
+    console.log('🧹 Data Cleanup section initialized');
+}
+
+/**
+ * Sets quick preset date ranges
+ * @param {number|string} preset - Number of days or 'month'
+ */
+window.setCleanupPreset = function (preset) {
+    const today = new Date();
+    let startDate, endDate;
+
+    if (preset === 'month') {
+        // Current month
+        startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    } else {
+        // Last N days (from N days ago up to yesterday)
+        endDate = new Date(today);
+        endDate.setDate(endDate.getDate() - 1); // yesterday
+        startDate = new Date(today);
+        startDate.setDate(startDate.getDate() - parseInt(preset));
+    }
+
+    const fmt = d => d.toISOString().split('T')[0];
+    const startEl = document.getElementById('cleanupStartDate');
+    const endEl = document.getElementById('cleanupEndDate');
+    if (startEl) startEl.value = fmt(startDate);
+    if (endEl) endEl.value = fmt(endDate);
+
+    // Highlight active preset button
+    ['preset5Btn', 'preset10Btn', 'preset30Btn', 'presetMonthBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            btn.classList.remove('btn-secondary', 'btn-outline-secondary');
+            btn.classList.add('btn-outline-secondary');
+        }
+    });
+    const presetMap = { 5: 'preset5Btn', 10: 'preset10Btn', 30: 'preset30Btn', 'month': 'presetMonthBtn' };
+    const activeBtn = document.getElementById(presetMap[preset]);
+    if (activeBtn) {
+        activeBtn.classList.remove('btn-outline-secondary');
+        activeBtn.classList.add('btn-secondary');
+    }
+
+    // Reset preview since dates changed
+    _cleanupMatchedIds = [];
+    const executeBtn = document.getElementById('executeCleanupBtn');
+    if (executeBtn) executeBtn.disabled = true;
+
+    showToast(`Date range set: ${fmt(startDate)} → ${fmt(endDate)}`, 'info');
+};
+
+/**
+ * Previews how many booking records fall in the selected date range
+ */
+window.previewTrimsCleanup = async function () {
+    const startVal = document.getElementById('cleanupStartDate')?.value;
+    const endVal = document.getElementById('cleanupEndDate')?.value;
+
+    if (!startVal || !endVal) {
+        showToast('Please select both Start Date and End Date.', 'warning');
+        return;
+    }
+
+    if (startVal > endVal) {
+        showToast('Start Date cannot be after End Date.', 'warning');
+        return;
+    }
+
+    const previewBtn = document.getElementById('previewCleanupBtn');
+    const previewBox = document.getElementById('cleanupPreviewBox');
+    const executeBtn = document.getElementById('executeCleanupBtn');
+
+    // Loading state
+    if (previewBtn) {
+        previewBtn.disabled = true;
+        previewBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Searching...';
+    }
+    if (previewBox) {
+        previewBox.innerHTML = '<i class="fas fa-spinner fa-spin fa-2x mb-3" style="color: #6366f1;"></i><p class="text-muted mb-0">Scanning booking records...</p>';
+    }
+
+    try {
+        const { getActiveDb, getBookingsPath } = await import('./storage.js');
+        const { collection, getDocs, query, where, orderBy } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+        const dbInstance = getActiveDb();
+        const path = getBookingsPath();
+
+        // Query by date range
+        const q = query(
+            collection(dbInstance, path),
+            where('bookingDate', '>=', startVal),
+            where('bookingDate', '<=', endVal),
+            orderBy('bookingDate', 'desc')
+        );
+
+        const snapshot = await getDocs(q);
+        _cleanupMatchedIds = snapshot.docs.map(d => d.id);
+        const count = _cleanupMatchedIds.length;
+
+        if (count === 0) {
+            previewBox.innerHTML = `
+                <i class="fas fa-check-circle fa-2x mb-3" style="color: #22c55e;"></i>
+                <p class="fw-bold mb-1" style="color: #15803d;">No Records Found</p>
+                <p class="text-muted small mb-0">No booking entries exist between <strong>${startVal}</strong> and <strong>${endVal}</strong>.</p>
+            `;
+            if (executeBtn) executeBtn.disabled = true;
+        } else {
+            previewBox.innerHTML = `
+                <i class="fas fa-exclamation-circle fa-2x mb-3" style="color: #ef4444;"></i>
+                <p class="fw-bold fs-4 mb-1" style="color: #ef4444;">${count} Record${count > 1 ? 's' : ''} Found</p>
+                <p class="text-muted small mb-0">
+                    Between <strong>${startVal}</strong> and <strong>${endVal}</strong>.<br>
+                    Clicking <em>Delete Booking Records</em> will permanently remove all ${count} entries.
+                </p>
+            `;
+            if (executeBtn) executeBtn.disabled = false;
+            showToast(`${count} record${count > 1 ? 's' : ''} found in selected range.`, 'warning');
+        }
+
+    } catch (err) {
+        console.error('❌ Preview Error:', err);
+        previewBox.innerHTML = `<i class="fas fa-times-circle fa-2x mb-3 text-danger"></i><p class="text-danger mb-0">Error: ${err.message}</p>`;
+        showToast('Failed to fetch records: ' + err.message, 'error');
+    } finally {
+        if (previewBtn) {
+            previewBtn.disabled = false;
+            previewBtn.innerHTML = '<i class="fas fa-search me-2"></i> Preview Matching Records';
+        }
+    }
+};
+
+/**
+ * Batch deletes the previously previewed booking records from Firestore
+ */
+window.executeTrimsDataCleanup = async function () {
+    if (!_cleanupMatchedIds || _cleanupMatchedIds.length === 0) {
+        showToast('No records to delete. Please run a preview first.', 'warning');
+        return;
+    }
+
+    const count = _cleanupMatchedIds.length;
+    const startVal = document.getElementById('cleanupStartDate')?.value;
+    const endVal = document.getElementById('cleanupEndDate')?.value;
+
+    const confirmed = await window.showConfirm(
+        `⚠️ You are about to permanently delete ${count} booking record${count > 1 ? 's' : ''} between ${startVal} and ${endVal}. This action CANNOT be undone. Proceed?`
+    );
+
+    if (!confirmed) return;
+
+    const executeBtn = document.getElementById('executeCleanupBtn');
+    const previewBtn = document.getElementById('previewCleanupBtn');
+    const activityLog = document.getElementById('cleanupActivityLog');
+
+    if (executeBtn) {
+        executeBtn.disabled = true;
+        executeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Deleting...';
+    }
+    if (previewBtn) previewBtn.disabled = true;
+
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    try {
+        const { getActiveDb, getBookingsPath } = await import('./storage.js');
+        const { writeBatch, doc, collection } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+        const dbInstance = getActiveDb();
+        const path = getBookingsPath();
+
+        // Firestore batch allows max 500 ops per batch
+        const BATCH_SIZE = 490;
+        const chunks = [];
+        for (let i = 0; i < _cleanupMatchedIds.length; i += BATCH_SIZE) {
+            chunks.push(_cleanupMatchedIds.slice(i, i + BATCH_SIZE));
+        }
+
+        for (const chunk of chunks) {
+            const batch = writeBatch(dbInstance);
+            chunk.forEach(id => {
+                const docRef = doc(dbInstance, path, id);
+                batch.delete(docRef);
+            });
+            await batch.commit();
+            deletedCount += chunk.length;
+        }
+
+        // Update activity log
+        const now = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        if (activityLog) {
+            activityLog.innerHTML = `
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="fas fa-check-circle text-success"></i>
+                    <span class="fw-bold text-dark">Cleanup Successful</span>
+                    <span class="badge bg-danger ms-auto">${deletedCount} deleted</span>
+                </div>
+                <div class="text-muted">
+                    Range: <strong>${startVal}</strong> → <strong>${endVal}</strong><br>
+                    Executed by: <strong>@${currentUser.username || 'admin'}</strong> at ${now}
+                </div>
+            `;
+        }
+
+        // Reset state
+        _cleanupMatchedIds = [];
+
+        // Reset preview box
+        const previewBox = document.getElementById('cleanupPreviewBox');
+        if (previewBox) {
+            previewBox.innerHTML = `
+                <i class="fas fa-check-circle fa-2x mb-3" style="color: #22c55e;"></i>
+                <p class="fw-bold mb-1" style="color: #15803d;">Deletion Complete</p>
+                <p class="text-muted small mb-0">${deletedCount} booking record${deletedCount > 1 ? 's' : ''} permanently deleted.</p>
+            `;
+        }
+
+        showToast(`✅ ${deletedCount} record${deletedCount > 1 ? 's' : ''} deleted successfully.`, 'success');
+        console.log(`🧹 Admin cleanup: ${deletedCount} booking records deleted from ${startVal} to ${endVal}`);
+
+    } catch (err) {
+        console.error('❌ Cleanup Delete Error:', err);
+        failedCount = _cleanupMatchedIds.length - deletedCount;
+        showToast(`Deletion failed: ${err.message}`, 'error');
+
+        if (activityLog) {
+            activityLog.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-times-circle text-danger"></i>
+                    <span class="text-danger fw-bold">Error during cleanup: ${err.message}</span>
+                </div>
+            `;
+        }
+    } finally {
+        if (executeBtn) {
+            executeBtn.disabled = true; // Keep disabled after delete
+            executeBtn.innerHTML = '<i class="fas fa-trash-alt me-2"></i> Delete Booking Records';
+        }
+        if (previewBtn) previewBtn.disabled = false;
+    }
+};

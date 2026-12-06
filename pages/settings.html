@@ -403,6 +403,9 @@
         <button class="pro-nav-item settings-nav-item" data-tab="approval-center">
             <i class="fas fa-check-double text-warning"></i> Deletion Approvals
         </button>
+        <button class="pro-nav-item settings-nav-item" data-tab="password-requests">
+            <i class="fas fa-key text-danger"></i> Password Recovery
+        </button>
         <button class="pro-nav-item settings-nav-item" data-tab="dashboard-settings">
             <i class="fas fa-chart-pie"></i> Dashboard
         </button>
@@ -418,6 +421,9 @@
         </button>
         <button class="pro-nav-item settings-nav-item" data-tab="email-settings">
             <i class="fas fa-envelope-open-text"></i> Email Reporting
+        </button>
+        <button class="pro-nav-item settings-nav-item" data-tab="data-cleanup" id="nav-data-cleanup">
+            <i class="fas fa-calendar-times text-danger"></i> Trims Data Cleanup
         </button>
 
         <div class="nav-group-title mt-4">Account</div>
@@ -512,6 +518,41 @@
             </div>
         </div>
 
+        <!-- Password Requests -->
+        <div id="password-requests" class="settings-section d-none">
+            <div class="settings-header">
+                <h2>Password Recovery Requests</h2>
+                <p class="text-muted">Approve pending password reset requests from users.</p>
+            </div>
+
+            <div class="pro-card border-0 shadow-sm">
+                <div class="pro-card-header">
+                    <h5 class="pro-card-title"><i class="fas fa-key text-danger"></i> Active Requests</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="loadPasswordRequests()"><i
+                            class="fas fa-sync me-1"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table pro-table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Username</th>
+                                <th>Request Time</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="passwordRequestsContainer">
+                            <tr>
+                                <td colspan="3" class="text-center py-5 text-muted">
+                                    <i class="fas fa-key fa-3x mb-3 d-block opacity-10"></i>
+                                    Monitoring password requests...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- WhatsApp Settings -->
         <div id="whatsapp-settings" class="settings-section d-none">
             <div class="settings-header">
@@ -595,9 +636,10 @@
                                 <span class="badge bg-white border text-secondary me-1 mb-1">{wo}</span>
                                 <span class="badge bg-white border text-secondary me-1 mb-1">{status}</span>
                                 <span class="badge bg-white border text-secondary me-1 mb-1">{comments}</span>
-                                
+
                                 <div class="mt-2 pt-2 border-top extra-small">
-                                    <i class="fas fa-info-circle me-1"></i> <strong>Note:</strong> Lines before the first variable are treated as a <strong>one-time header</strong>.
+                                    <i class="fas fa-info-circle me-1"></i> <strong>Note:</strong> Lines before the
+                                    first variable are treated as a <strong>one-time header</strong>.
                                 </div>
                             </div>
                             <button class="btn btn-primary w-100 mt-4 py-2 fw-medium"
@@ -636,7 +678,8 @@
                                 <span class="badge bg-white border text-secondary me-1 mb-1">{comments}</span>
 
                                 <div class="mt-2 pt-2 border-top extra-small">
-                                    <i class="fas fa-info-circle me-1"></i> <strong>Note:</strong> Lines before the first variable are treated as a <strong>one-time header</strong>.
+                                    <i class="fas fa-info-circle me-1"></i> <strong>Note:</strong> Lines before the
+                                    first variable are treated as a <strong>one-time header</strong>.
                                 </div>
                             </div>
                             <button class="btn btn-primary w-100 mt-4 py-2 fw-medium"
@@ -686,10 +729,13 @@
                             <label class="form-label">Target Year</label>
                             <select id="emailYear" class="form-select bg-light border-0">
                                 <option value="all">All Years</option>
-                                <option value="2023">2023</option>
                                 <option value="2024">2024</option>
                                 <option value="2025">2025</option>
                                 <option value="2026">2026</option>
+                                <option value="2027">2027</option>
+                                <option value="2028">2028</option>
+                                <option value="2029">2029</option>
+                                <option value="2030">2030</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -783,39 +829,88 @@
                 <div class="pro-card-body">
                     <div class="row g-3">
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('rich-indigo')" id="preset-rich-indigo">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#312e81;"></div><div class="preview-body"><div class="preview-topbar" style="background:#1e1b4b;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#312e81;"></span>Rich Indigo</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('rich-indigo')"
+                                id="preset-rich-indigo">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar" style="background:#312e81;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#1e1b4b;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#312e81;"></span>Rich Indigo</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('royal-teal')" id="preset-royal-teal">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#0f4c75;"></div><div class="preview-body"><div class="preview-topbar" style="background:#082f49;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#0f4c75;"></span>Royal Teal</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('royal-teal')"
+                                id="preset-royal-teal">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar" style="background:#0f4c75;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#082f49;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#0f4c75;"></span>Royal Teal</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('forest-emerald')" id="preset-forest-emerald">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#064e3b;"></div><div class="preview-body"><div class="preview-topbar" style="background:#022c22;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#064e3b;"></span>Forest Emerald</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('forest-emerald')"
+                                id="preset-forest-emerald">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar" style="background:#064e3b;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#022c22;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#064e3b;"></span>Forest Emerald</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('deep-crimson')" id="preset-deep-crimson">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#7f1d1d;"></div><div class="preview-body"><div class="preview-topbar" style="background:#450a0a;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#7f1d1d;"></span>Deep Crimson</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('deep-crimson')"
+                                id="preset-deep-crimson">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar" style="background:#7f1d1d;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#450a0a;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#7f1d1d;"></span>Deep Crimson</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('premium-slate')" id="preset-premium-slate">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#1e293b;"></div><div class="preview-body"><div class="preview-topbar" style="background:#0f172a;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#1e293b;"></span>Premium Slate</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('premium-slate')"
+                                id="preset-premium-slate">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar" style="background:#1e293b;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#0f172a;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#1e293b;"></span>Premium Slate</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-4 col-lg-2">
-                            <div class="theme-preset-card" onclick="applyPresetTheme('clean-white')" id="preset-clean-white">
-                                <div class="theme-preview"><div class="preview-sidebar" style="background:#f8fafc; border-right:1px solid #e2e8f0;"></div><div class="preview-body"><div class="preview-topbar" style="background:#f1f5f9;"></div><div class="preview-content"></div></div></div>
-                                <div class="theme-preset-label"><span class="color-dot" style="background:#f8fafc; border:2px solid #cbd5e1;"></span>Clean White</div>
+                            <div class="theme-preset-card" onclick="applyPresetTheme('clean-white')"
+                                id="preset-clean-white">
+                                <div class="theme-preview">
+                                    <div class="preview-sidebar"
+                                        style="background:#f8fafc; border-right:1px solid #e2e8f0;"></div>
+                                    <div class="preview-body">
+                                        <div class="preview-topbar" style="background:#f1f5f9;"></div>
+                                        <div class="preview-content"></div>
+                                    </div>
+                                </div>
+                                <div class="theme-preset-label"><span class="color-dot"
+                                        style="background:#f8fafc; border:2px solid #cbd5e1;"></span>Clean White</div>
                             </div>
                         </div>
                     </div>
@@ -824,33 +919,96 @@
             <!-- Custom Color Pickers -->
             <div class="pro-card">
                 <div class="pro-card-header d-flex justify-content-between align-items-center">
-                    <h5 class="pro-card-title mb-0"><i class="fas fa-sliders-h me-2 text-secondary"></i>Custom Colors</h5>
+                    <h5 class="pro-card-title mb-0"><i class="fas fa-sliders-h me-2 text-secondary"></i>Custom Colors
+                    </h5>
                     <span class="text-muted small">Fine-tune your own color combination</span>
                 </div>
                 <div class="pro-card-body">
                     <div class="row g-4">
-                        <div class="col-md-3"><label class="form-label d-block">Sidebar Background</label><input type="color" id="themeSidebarBg" class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
-                        <div class="col-md-3"><label class="form-label d-block">Sidebar Text</label><input type="color" id="themeSidebarText" class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
-                        <div class="col-md-3"><label class="form-label d-block">Top Header Background</label><input type="color" id="themeTopbarBg" class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
-                        <div class="col-md-3"><label class="form-label d-block">Charts Primary Color</label><input type="color" id="themeChartColor" class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
+                        <div class="col-md-3"><label class="form-label d-block">Sidebar Background</label><input
+                                type="color" id="themeSidebarBg"
+                                class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
+                        <div class="col-md-3"><label class="form-label d-block">Sidebar Text</label><input type="color"
+                                id="themeSidebarText" class="form-control form-control-color border-0 p-1 w-100"
+                                style="height: 50px;"></div>
+                        <div class="col-md-3"><label class="form-label d-block">Top Header Background</label><input
+                                type="color" id="themeTopbarBg"
+                                class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
+                        <div class="col-md-3"><label class="form-label d-block">Charts Primary Color</label><input
+                                type="color" id="themeChartColor"
+                                class="form-control form-control-color border-0 p-1 w-100" style="height: 50px;"></div>
                         <div class="col-12 d-flex gap-2">
-                            <button class="btn btn-primary px-4" onclick="saveThemeSettings()"><i class="fas fa-save me-2"></i> Save Custom Colors</button>
-                            <button class="btn btn-outline-secondary" onclick="resetThemeSettings()"><i class="fas fa-undo me-2"></i> Factory Reset</button>
+                            <button class="btn btn-primary px-4" onclick="saveThemeSettings()"><i
+                                    class="fas fa-save me-2"></i> Save Custom Colors</button>
+                            <button class="btn btn-outline-secondary" onclick="resetThemeSettings()"><i
+                                    class="fas fa-undo me-2"></i> Factory Reset</button>
                         </div>
                     </div>
                 </div>
             </div>
             <style>
-                .theme-preset-card{cursor:pointer;border-radius:12px;border:2px solid #e2e8f0;overflow:hidden;transition:all 0.2s ease;background:#fff;}
-                .theme-preset-card:hover{border-color:#6366f1;transform:translateY(-3px);box-shadow:0 8px 20px rgba(99,102,241,0.2);}
-                .theme-preset-card.active-preset{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.3);}
-                .theme-preview{display:flex;height:70px;}
-                .preview-sidebar{width:32%;}
-                .preview-body{flex:1;display:flex;flex-direction:column;background:#f1f5f9;}
-                .preview-topbar{height:30%;}
-                .preview-content{flex:1;background:#e2e8f0;}
-                .theme-preset-label{padding:6px 10px;font-size:0.8rem;font-weight:600;color:#334155;display:flex;align-items:center;gap:6px;}
-                .color-dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0;}
+                .theme-preset-card {
+                    cursor: pointer;
+                    border-radius: 12px;
+                    border: 2px solid #e2e8f0;
+                    overflow: hidden;
+                    transition: all 0.2s ease;
+                    background: #fff;
+                }
+
+                .theme-preset-card:hover {
+                    border-color: #6366f1;
+                    transform: translateY(-3px);
+                    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.2);
+                }
+
+                .theme-preset-card.active-preset {
+                    border-color: #6366f1;
+                    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+                }
+
+                .theme-preview {
+                    display: flex;
+                    height: 70px;
+                }
+
+                .preview-sidebar {
+                    width: 32%;
+                }
+
+                .preview-body {
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    background: #f1f5f9;
+                }
+
+                .preview-topbar {
+                    height: 30%;
+                }
+
+                .preview-content {
+                    flex: 1;
+                    background: #e2e8f0;
+                }
+
+                .theme-preset-label {
+                    padding: 6px 10px;
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    color: #334155;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                .color-dot {
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    display: inline-block;
+                    flex-shrink: 0;
+                }
             </style>
         </div>
 
@@ -892,6 +1050,106 @@
                 </div>
                 <div id="consoleLogViewer" class="terminal-body">
                     <div class="text-muted opacity-50 text-center mt-5">Initializing Status Monitor...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trims Data Cleanup -->
+        <div id="data-cleanup" class="settings-section d-none">
+            <div class="settings-header">
+                <h2>Trims Booking Data Cleanup</h2>
+                <p class="text-muted">Permanently delete booking records by date range. Admin-only feature.</p>
+            </div>
+
+            <!-- Warning Banner -->
+            <div class="alert d-flex align-items-center gap-3 mb-4" style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 1rem 1.5rem;">
+                <i class="fas fa-exclamation-triangle fa-2x" style="color: #ea580c;"></i>
+                <div>
+                    <div class="fw-bold" style="color: #9a3412;">Irreversible Action Warning</div>
+                    <div class="small text-muted">Deleted booking records <strong>cannot be recovered</strong>. Always verify the record count preview before executing deletion.</div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Left: Date Selection -->
+                <div class="col-lg-6">
+                    <div class="pro-card">
+                        <div class="pro-card-header">
+                            <h5 class="pro-card-title"><i class="fas fa-calendar-alt text-primary"></i> Select Date Range</h5>
+                        </div>
+                        <div class="pro-card-body">
+
+                            <!-- Quick Presets -->
+                            <div class="mb-4">
+                                <label class="form-label">Quick Presets</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="setCleanupPreset(5)" id="preset5Btn">
+                                        <i class="fas fa-clock me-1"></i> Last 5 Days
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="setCleanupPreset(10)" id="preset10Btn">
+                                        <i class="fas fa-clock me-1"></i> Last 10 Days
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="setCleanupPreset(30)" id="preset30Btn">
+                                        <i class="fas fa-clock me-1"></i> Last 30 Days
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="setCleanupPreset('month')" id="presetMonthBtn">
+                                        <i class="fas fa-calendar me-1"></i> This Month
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Custom Range -->
+                            <div class="mb-3">
+                                <label class="form-label">Start Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="cleanupStartDate">
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label">End Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="cleanupEndDate">
+                            </div>
+
+                            <button class="btn btn-primary w-100 py-2" onclick="previewTrimsCleanup()" id="previewCleanupBtn">
+                                <i class="fas fa-search me-2"></i> Preview Matching Records
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Preview & Execute -->
+                <div class="col-lg-6">
+                    <div class="pro-card">
+                        <div class="pro-card-header">
+                            <h5 class="pro-card-title"><i class="fas fa-list-alt text-warning"></i> Records Preview</h5>
+                        </div>
+                        <div class="pro-card-body">
+
+                            <!-- Preview Result Box -->
+                            <div id="cleanupPreviewBox" style="min-height: 160px; background: #f8fafc; border: 2px dashed #e2e8f0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; text-align: center; margin-bottom: 1.5rem;">
+                                <i class="fas fa-search fa-2x mb-3" style="color: #cbd5e1;"></i>
+                                <p class="text-muted mb-0">Click <strong>Preview Matching Records</strong> to see how many entries will be deleted.</p>
+                            </div>
+
+                            <!-- Execute Button -->
+                            <button class="btn btn-danger w-100 py-2 fw-bold" onclick="executeTrimsDataCleanup()" id="executeCleanupBtn" disabled>
+                                <i class="fas fa-trash-alt me-2"></i> Delete Booking Records
+                            </button>
+                            <div class="text-center mt-2">
+                                <small class="text-muted">Button activates after preview confirms records found.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cleanup Log -->
+                    <div class="pro-card mt-4">
+                        <div class="pro-card-header">
+                            <h5 class="pro-card-title"><i class="fas fa-history text-secondary"></i> Last Cleanup Activity</h5>
+                        </div>
+                        <div class="pro-card-body">
+                            <div id="cleanupActivityLog" class="text-muted small" style="min-height: 60px;">
+                                No cleanup activity recorded in this session.
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1019,6 +1277,45 @@
         </div>
     </div>
 </div>
+
+<!-- Password Approval Modal -->
+<div class="modal fade" id="passApprovalModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h6 class="modal-title fw-bold text-dark">Security Approval</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-4">Set a secure new password for <strong id="approvalTargetUser"
+                        class="text-primary"></strong>. The user will see this instantly on their screen.</p>
+
+                <input type="hidden" id="approvalReqIdHidden">
+                <input type="hidden" id="approvalUserHidden">
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">New Access OTP</label>
+                    <div class="input-group overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+                        <input type="text" class="form-control border-0 fw-bold text-center py-3"
+                            id="approvalNewPassInput" placeholder="Generate/Enter OTP"
+                            style="letter-spacing: 1px; font-size: 1.1rem; background: #f8fafc;">
+                        <button class="btn btn-white border-0" onclick="generateApprovalPass()">
+                            <i class="fas fa-magic text-primary"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-3 bg-light border-0"
+                style="border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+                <button type="button" class="btn btn-sm btn-white border px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-success px-4 fw-bold" onclick="confirmPasswordApproval()">
+                    APPROVE & SEND
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div style="display:none">
 </div>
 </div>

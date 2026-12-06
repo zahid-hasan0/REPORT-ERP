@@ -65,14 +65,26 @@ function parseBookingDate(input) {
         return new Date(date.y, date.m - 1, date.d);
     }
 
-    const parts = input.toString().split(/[-\/]/);
-    if (parts[0].length === 4) {
-        // "YYYY-MM-DD" format
-        return new Date(parts[0], parts[1] - 1, parts[2]);
-    } else {
-        // "DD/MM/YYYY" format
-        return new Date(parts[2], parts[1] - 1, parts[0]);
+    const str = input.toString().trim();
+
+    // Try ISO format: YYYY-MM-DD
+    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(str)) {
+        const parts = str.split('-');
+        return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
     }
+
+    // Try DD/MM/YYYY or D/M/YYYY
+    if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(str)) {
+        const parts = str.split(/[\/\-]/);
+        let day = parseInt(parts[0]);
+        let month = parseInt(parts[1]);
+        let year = parseInt(parts[2]);
+        if (year < 100) year += 2000; // 2-digit year: 26 → 2026
+        return new Date(year, month - 1, day);
+    }
+
+    // Fallback: native parse
+    return new Date(str);
 }
 
 // Firestore-এ save করার জন্য local date string
@@ -80,6 +92,7 @@ function formatDateForFirestore(input) {
     const dateObj = parseBookingDate(input);
     return `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')}`;
 }
+
 
 export async function importExcel() {
     const file = document.getElementById('excelFile').files[0];

@@ -7,6 +7,8 @@ let notesUnsubscribe = null;
 
 let unverifiedBookings = [];
 let todayNotes = [];
+let passRequests = [];
+let passRequestsUnsubscribe = null;
 
 export function initNotifications() {
     // ... (rest of function remains same until startBuyerNotesListener)
@@ -113,6 +115,18 @@ export function updateNotificationAccess(user) {
             console.log("🔕 No Buyer Notes Access - Skipping Notes Notifications");
         }
     }
+
+    // 3. Password Request Listener (Admin Only)
+    if (user.role === 'admin') {
+        startPassRequestsListener();
+    } else {
+        if (passRequestsUnsubscribe) {
+            passRequestsUnsubscribe();
+            passRequestsUnsubscribe = null;
+            passRequests = [];
+            combineAndRender(user.role);
+        }
+    }
 }
 
 function startBookingListener(user) {
@@ -175,8 +189,35 @@ function startBuyerNotesListener() {
     }, (error) => console.error("❌ Notes Notif Error:", error));
 }
 
+function startPassRequestsListener() {
+    const dbInstance = getActiveDb();
+    const q = query(collection(dbInstance, "password_requests"), where('status', '==', 'pending'));
+
+    if (passRequestsUnsubscribe) passRequestsUnsubscribe();
+    passRequestsUnsubscribe = onSnapshot(q, (snapshot) => {
+        // Find newly added requests to show a toast
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+                const data = change.doc.data();
+                // Avoid showing toast for data loaded on initial start
+                if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+                    showToast(`New Password Request from @${data.username}`, "info");
+                }
+            }
+        });
+
+        passRequests = snapshot.docs.map(doc => ({
+            id: doc.id,
+            type: 'password_req',
+            ...doc.data()
+        }));
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        combineAndRender(currentUser.role);
+    }, (error) => console.error("❌ Pass Notif Error:", error));
+}
+
 function combineAndRender(role) {
-    const allNotifs = [...unverifiedBookings, ...todayNotes];
+    const allNotifs = [...unverifiedBookings, ...todayNotes, ...passRequests];
 
     // Filter out locally "read" notifications
     const readIds = JSON.parse(localStorage.getItem('read_notifications') || '[]');
@@ -227,6 +268,13 @@ function renderNotifications(items, role) {
                      <span class="small" style="font-size: 0.75rem;">${new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
             </div>`;
+        } else if (item.type === 'password_req') {
+            return `
+            <div class="notif-card" onclick="handleNotifClick('${item.id}', 'password_req')">
+                <div class="notif-title text-success"><i class="fas fa-key me-1"></i> Password Reset Request</div>
+                <div class="mb-1 fw-bold">From: @${item.username}</div>
+                <div class="small text-muted">A user needs password assistance.</div>
+            </div>`;
         }
     }).join('');
 }
@@ -262,10 +310,21 @@ window.handleNotifClick = async (id, type) => {
     } else if (type === 'note') {
         // Navigate to Buyer Notes page
         if (window.showPage) window.showPage('buyerNotesPage');
+    } else if (type === 'password_req') {
+        // Open Settings -> Password Recovery Tab
+        if (window.showPage) {
+            window.showPage('settingsPage');
+            // Slight delay to ensure page is rendered
+            setTimeout(() => {
+                const tab = document.querySelector('.settings-nav-item[data-tab="password-requests"]');
+                if (tab) tab.click();
+            }, 100);
+        }
     }
 };
 
 export function stopNotifications() {
     if (bookingUnsubscribe) { bookingUnsubscribe(); bookingUnsubscribe = null; }
     if (notesUnsubscribe) { notesUnsubscribe(); notesUnsubscribe = null; }
+    if (passRequestsUnsubscribe) { passRequestsUnsubscribe(); passRequestsUnsubscribe = null; }
 }

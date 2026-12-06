@@ -385,6 +385,140 @@
             justify-content: center;
         }
 
+        /* Premium Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .premium-modal {
+            background: white;
+            width: 450px;
+            max-width: 95vw;
+            border-radius: 24px;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            border: 1px solid #f1f5f9;
+        }
+
+        .modal-overlay.show .premium-modal {
+            transform: translateY(0) scale(1);
+        }
+
+        /* Responsive Modal Fixes */
+        @media (max-width: 480px) {
+            .premium-modal {
+                padding: 24px 16px;
+                width: 92vw;
+            }
+            .modal-title-custom {
+                font-size: 1.25rem;
+            }
+            .modal-text {
+                font-size: 0.85rem;
+            }
+        }
+
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(2, 132, 199, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
+        }
+
+        .modal-title-custom {
+            font-weight: 800;
+            color: var(--text-dark);
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+
+        .modal-text {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        .admin-tag {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .password-reveal {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 24px;
+            border-radius: 20px;
+            margin-top: 10px;
+            display: none;
+            animation: slideUpFade 0.5s ease-out;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        @keyframes slideUpFade {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .user-field {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .credential-box {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #166534;
+            letter-spacing: 1px;
+        }
+
+        .password-field-wrapper {
+            position: relative;
+        }
+        .password-toggle-icon {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #94a3b8;
+            transition: 0.2s;
+            z-index: 5;
+            padding: 5px;
+        }
+        .password-toggle-icon:hover {
+            color: var(--primary);
+        }
+
         @media (max-width: 768px) {
             .overlay-container {
                 display: none;
@@ -438,12 +572,18 @@
                 </div>
                 <div class="mb-4">
                     <label class="form-label-custom">Security Password</label>
-                    <input type="password" class="form-control" id="p_word" placeholder="••••••••" required>
+                    <div class="password-field-wrapper">
+                        <input type="password" class="form-control" id="p_word" placeholder="••••••••" required style="padding-right: 45px;">
+                        <i class="fas fa-eye password-toggle-icon" onclick="togglePass('p_word', this)"></i>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-action">SIGN IN</button>
-                <div class="text-center mt-4 d-md-none">
-                    <p class="text-muted">No account? <a href="#" onclick="toggleView(true)"
-                            class="text-primary fw-bold">Register</a></p>
+                <div class="text-center mt-3">
+                    <a href="#" id="forgotPasswordBtn" class="text-primary text-decoration-none fw-medium" style="font-size: 0.9rem; transition: 0.3s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">Forgot Password?</a>
+                </div>
+                <div class="text-center mt-3 d-md-none">
+                    <p class="text-muted mb-0">No account? <a href="#" onclick="toggleView(true)"
+                            class="text-primary fw-bold text-decoration-none">Register</a></p>
                 </div>
             </form>
         </div>
@@ -467,8 +607,10 @@
                 </div>
                 <div class="mb-4">
                     <label class="form-label-custom">Password</label>
-                    <input type="password" class="form-control" id="r_pass" placeholder="••••••••" required
-                        minlength="6">
+                    <div class="password-field-wrapper">
+                        <input type="password" class="form-control" id="r_pass" placeholder="••••••••" required minlength="6" style="padding-right: 45px;">
+                        <i class="fas fa-eye password-toggle-icon" onclick="togglePass('r_pass', this)"></i>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-action"
                     style="background: linear-gradient(to right, var(--accent), var(--primary))">SIGN UP</button>
@@ -511,16 +653,249 @@
         <div class="h5 fw-bold">SECURELY LOADING...</div>
     </div>
 
+    <!-- Forgot Password Modal -->
+    <div class="modal-overlay" id="forgotModal">
+        <div class="premium-modal" id="modalContent">
+            <div id="requestForm">
+                <h3 class="modal-title-custom">Security Access</h3>
+                <p class="modal-text">Enter your username to request a secure password recovery from the IT admin.</p>
+                
+                <div class="mb-4">
+                    <input type="text" class="form-control text-center py-3" id="forgotUsername" placeholder="Enter Username" style="font-size: 1.1rem; border-radius: 12px;">
+                </div>
+
+                <button class="btn-action w-100 mb-3 py-3" onclick="sendPasswordRequest()" id="sendReqBtn">
+                    SEND REQUEST
+                </button>
+                <button class="btn btn-link text-muted extra-small text-decoration-none" onclick="closeForgotModal()">CANCEL</button>
+            </div>
+
+            <div id="requestSent" style="display: none;">
+                <div id="waitingState">
+                    <h3 class="modal-title-custom">Request Sent</h3>
+                    <p class="modal-text">Your request has been transmitted. Please wait on this screen until the admin approves it.</p>
+                    
+                    <div class="d-flex align-items-center justify-content-center gap-2 text-primary mb-4">
+                        <div class="spinner-grow spinner-grow-sm"></div>
+                        <span class="fw-bold small">WAITING FOR APPROVAL...</span>
+                    </div>
+                </div>
+
+                <div class="password-reveal" id="passRevealBox" style="display: none;">
+                    <div class="badge bg-success-subtle text-success border border-success-subtle mb-3 px-3 py-2 rounded-pill small fw-bold">
+                        <i class="fas fa-check-circle me-1"></i> REQUEST APPROVED
+                    </div>
+                    <div class="user-field extra-small text-muted fw-bold mb-1">RECOVERY OTP FOR @<span id="revealedUser"></span></div>
+                    
+                    <div class="d-flex align-items-center justify-content-center gap-2 mb-4 p-3 bg-light rounded-4 border">
+                        <div class="flex-grow-1 fw-bold text-primary" id="revealedPass" style="font-size: 1.8rem; letter-spacing: 2px; font-family: 'Orbitron', sans-serif;"></div>
+                        <button class="btn btn-white border shadow-sm p-2" onclick="copyOTP()" title="Copy OTP" style="height: 45px; width: 45px; border-radius: 10px;">
+                            <i class="fas fa-copy text-primary"></i>
+                        </button>
+                    </div>
+
+                    <div class="pt-3 border-top text-start">
+                        <div class="mb-3">
+                            <label class="form-label extra-small fw-bold text-muted mb-1">STEP 1: CONFIRM OTP</label>
+                            <input type="text" class="form-control form-control-sm text-center fw-bold" id="verifyOTP" placeholder="Type OTP here" style="border-radius: 8px;">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label extra-small fw-bold text-muted mb-1">STEP 2: NEW PERMANENT PASSWORD</label>
+                            <div class="password-field-wrapper">
+                                <input type="password" class="form-control form-control-sm text-center fw-bold" id="newFinalPass" placeholder="••••••••" style="border-radius: 8px; padding-right: 40px;">
+                                <i class="fas fa-eye password-toggle-icon" onclick="togglePass('newFinalPass', this)" style="right: 12px; font-size: 0.8rem;"></i>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary w-100 py-2 fw-bold" onclick="finalizeReset()" id="finishResetBtn" style="border-radius: 10px;">
+                            SAVE & LOGIN
+                        </button>
+                    </div>
+                </div>
+
+                <button class="btn btn-link text-muted extra-small text-decoration-none mt-3" onclick="closeForgotModal()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
     <script type="module">
         import { loginUser, registerUser } from '../js/auth.js';
+        import { db } from '../js/storage.js';
+        import { showToast } from '../js/toast.js';
+        import { doc, getDoc, setDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const main = document.getElementById('authContainer');
         const loader = document.getElementById('authLoader');
 
+        window.togglePass = (id, icon) => {
+            const input = document.getElementById(id);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        };
+
         window.toggleView = (reg) => {
             if (reg) main.classList.add('is-register');
             else main.classList.remove('is-register');
+        };
+
+        const fModal = document.getElementById('forgotModal');
+        const fBtn = document.getElementById('forgotPasswordBtn');
+        let unsubsRequest = null;
+
+        // On load, check if there's a pending request
+        if (localStorage.getItem('pending_pass_req')) {
+            fBtn.textContent = 'Forget Password Status';
+        }
+
+        window.openForgotModal = async () => {
+            const pending = localStorage.getItem('pending_pass_req');
+            
+            fModal.style.display = 'flex';
+            setTimeout(() => fModal.classList.add('show'), 10);
+
+            // If there's a pending request, try to resume the waiting screen
+            if (pending) {
+                try {
+                    const reqRef = doc(db, "password_requests", `pass_req_${pending}`);
+                    const snap = await getDoc(reqRef);
+                    if (snap.exists() && snap.data().status === 'pending') {
+                        document.getElementById('requestForm').style.display = 'none';
+                        document.getElementById('requestSent').style.display = 'block';
+                        document.getElementById('passRevealBox').style.display = 'none';
+                        startReqListener(pending);
+                        return;
+                    } else {
+                        // Request no longer valid
+                        localStorage.removeItem('pending_pass_req');
+                        fBtn.textContent = 'Forgot Password?';
+                    }
+                } catch (err) { console.error("Status check failed:", err); }
+            }
+
+            document.getElementById('requestForm').style.display = 'block';
+            document.getElementById('requestSent').style.display = 'none';
+            document.getElementById('passRevealBox').style.display = 'none';
+            document.getElementById('forgotUsername').value = pending || '';
+        };
+
+        window.closeForgotModal = () => {
+            if(unsubsRequest) unsubsRequest();
+            fModal.classList.remove('show');
+            setTimeout(() => fModal.style.display = 'none', 400);
+        };
+
+        window.copyOTP = () => {
+            const otp = document.getElementById('revealedPass').textContent;
+            navigator.clipboard.writeText(otp).then(() => {
+                showToast("OTP copied to clipboard!", "success");
+            }).catch(err => {
+                showToast("Failed to copy OTP", "error");
+            });
+        };
+
+        window.finalizeReset = async () => {
+            const user = localStorage.getItem('pending_pass_req');
+            const vOTP = document.getElementById('verifyOTP').value.trim();
+            const nPass = document.getElementById('newFinalPass').value;
+            const correctOTP = document.getElementById('revealedPass').textContent;
+
+            if(!vOTP || !nPass) return showToast("Please fill all fields", "warning");
+            if(vOTP !== correctOTP) return showToast("Incorrect OTP! Please check and try again.", "error");
+            if(nPass.length < 4) return showToast("Password is too short", "warning");
+
+            const btn = document.getElementById('finishResetBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>SECURE SAVING...';
+
+            try {
+                const { updateDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                
+                // 1. Update User Record
+                await updateDoc(doc(db, "users", user), { password: nPass });
+
+                // 2. Clean up
+                await deleteDoc(doc(db, "password_requests", `pass_req_${user}`));
+                localStorage.removeItem('pending_pass_req');
+                fBtn.textContent = 'Forgot Password?';
+                
+                showToast("Identity Verified! Permanent password set.", "success");
+                closeForgotModal();
+                
+                // Auto-fill login
+                document.getElementById('u_name').value = user;
+                document.getElementById('p_word').value = nPass;
+
+            } catch(e) {
+                console.error(e);
+                showToast("System error: " + e.message, "error");
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-shield-alt me-1"></i>UPDATE & ACCESS';
+            }
+        };
+
+        function startReqListener(user) {
+            if(unsubsRequest) unsubsRequest();
+            unsubsRequest = onSnapshot(doc(db, "password_requests", `pass_req_${user}`), async (d) => {
+                if(d.exists() && d.data().status === 'approved') {
+                    const newPass = d.data().newPassword;
+                    document.getElementById('revealedUser').textContent = user;
+                    document.getElementById('revealedPass').textContent = newPass;
+                    
+                    // Switch UI States
+                    document.getElementById('waitingState').style.display = 'none';
+                    document.getElementById('passRevealBox').style.display = 'block';
+                    
+                    showToast("Password request approved!", "success");
+
+                    // Stop listening but DON'T clean up yet - wait for user to set final pass
+                    if(unsubsRequest) unsubsRequest();
+                }
+            });
+        }
+
+        window.sendPasswordRequest = async () => {
+            const user = document.getElementById('forgotUsername').value.trim();
+            if(!user) return showToast('Please enter username', 'warning');
+            
+            const btn = document.getElementById('sendReqBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>CHECKING...';
+
+            try {
+                const userRef = doc(db, "users", user);
+                const snap = await getDoc(userRef);
+                if(!snap.exists()) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>SEND REQUEST';
+                    return showToast('User Not Found! Please check the username.', 'error');
+                }
+
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>TRANSMITTING...';
+
+                const reqId = `pass_req_${user}`;
+                await setDoc(doc(db, "password_requests", reqId), {
+                    username: user,
+                    status: 'pending',
+                    timestamp: new Date().toISOString()
+                });
+
+                localStorage.setItem('pending_pass_req', user);
+                fBtn.textContent = 'Forget Password Status';
+                document.getElementById('requestForm').style.display = 'none';
+                document.getElementById('requestSent').style.display = 'block';
+                showToast("Request sent to Admin", "info");
+                startReqListener(user);
+
+            } catch(e) {
+                showToast(e.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>SEND REQUEST';
+            }
         };
 
         // Auth Operations
@@ -529,7 +904,15 @@
             const u = document.getElementById('u_name').value.trim();
             const p = document.getElementById('p_word').value;
             loader.style.display = 'flex';
-            try { await loginUser(u, p); } catch (err) { alert(err.message); loader.style.display = 'none'; }
+            try { await loginUser(u, p); } catch (err) { 
+                showToast(err.message, 'error'); 
+                loader.style.display = 'none'; 
+            }
+        });
+
+        document.getElementById('forgotPasswordBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            openForgotModal();
         });
 
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
@@ -540,10 +923,13 @@
             loader.style.display = 'flex';
             try {
                 await registerUser(u, p, n);
-                alert('Account Created! Welcome.');
+                showToast('Account Created! Welcome.', 'success');
                 toggleView(false);
                 loader.style.display = 'none';
-            } catch (err) { alert(err.message); loader.style.display = 'none'; }
+            } catch (err) { 
+                showToast(err.message, 'error'); 
+                loader.style.display = 'none'; 
+            }
         });
     </script>
 </body>
